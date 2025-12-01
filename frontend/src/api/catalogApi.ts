@@ -176,3 +176,86 @@ export const mergeGuestCart = async (guestCartId: number): Promise<Cart> => {
   })
   return data
 }
+
+// =======================
+// CHAT BOT (GEMINI)
+// =======================
+
+interface ChatBotResponse {
+  message: string
+  success: boolean
+  error?: string
+}
+
+export const askChatBot = async (message: string): Promise<string> => {
+  try {
+    const { data } = await httpClient.post<ChatBotResponse>('/chat/', {
+      message,
+    })
+    // Si hay error en la respuesta pero status es 200
+    if (data.error) {
+      throw new Error(data.error)
+    }
+    return data.message || 'No pude generar una respuesta. Por favor, intenta nuevamente.'
+  } catch (error: any) {
+    console.error('Error en askChatBot:', error)
+    
+    // Mejorar el manejo de errores de red
+    if (error.code === 'ECONNREFUSED' || error.code === 'ERR_NETWORK') {
+      throw new Error('No se pudo conectar con el servidor. Verifica que el backend esté corriendo en http://localhost:8000')
+    }
+    
+    // Si el error tiene un mensaje, usarlo
+    if (error.response?.data?.message) {
+      throw new Error(error.response.data.message)
+    }
+    if (error.response?.data?.error) {
+      throw new Error(error.response.data.error)
+    }
+    
+    // Si es un error de respuesta pero sin datos
+    if (error.response) {
+      throw new Error(`Error del servidor: ${error.response.status} ${error.response.statusText}`)
+    }
+    
+    throw new Error('No se pudo conectar con el servidor. Verifica tu conexión.')
+  }
+}
+
+// =======================
+// CHAT BOT INTERPRET (GEMINI para actividades)
+// =======================
+
+export interface ChatInterpretation {
+  action: 'search_products' | 'show_categories' | 'show_cart' | 'show_info' | 'none'
+  search_query: string
+  response_text: string
+}
+
+export const interpretChatAction = async (message: string): Promise<ChatInterpretation> => {
+  try {
+    const { data } = await httpClient.post<ChatInterpretation>('/chat/interpret/', {
+      message,
+    })
+    return data
+  } catch (error: any) {
+    console.error('Error en interpretChatAction:', error)
+    
+    // Mejorar el manejo de errores de red
+    if (error.code === 'ECONNREFUSED' || error.code === 'ERR_NETWORK') {
+      throw new Error('No se pudo conectar con el servidor. Verifica que el backend esté corriendo.')
+    }
+    
+    // Si hay un error del servidor, lanzarlo para que se maneje arriba
+    if (error.response?.data?.error) {
+      throw new Error(error.response.data.error)
+    }
+    
+    // Fallback a acción por defecto solo si es un error menor
+    return {
+      action: 'none',
+      search_query: '',
+      response_text: 'No pude entender tu solicitud. ¿Podrías reformularla?'
+    }
+  }
+}

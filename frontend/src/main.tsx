@@ -10,6 +10,7 @@ import { createAppTheme } from './theme/theme'
 import { CartProvider } from './context/CartContext'
 import { ThemeModeContext } from './context/ThemeModeContext'
 import { AuthProvider } from './context/AuthContext'
+import { ChatBotProvider } from './context/ChatBotContext'
 
 const RootApp = () => {
   const [mode, setMode] = useState<PaletteMode>(() => {
@@ -45,7 +46,9 @@ const RootApp = () => {
            porque AuthContext usa useCartContext */}
         <CartProvider>
           <AuthProvider>
-            <RouterProvider router={router} />
+            <ChatBotProvider>
+              <RouterProvider router={router} />
+            </ChatBotProvider>
           </AuthProvider>
         </CartProvider>
       </ThemeProvider>

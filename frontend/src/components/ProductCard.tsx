@@ -8,12 +8,14 @@ import {
   CardContent,
   CardMedia,
   Snackbar,
+  Stack,
   Typography,
 } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
 import type { Product } from '../types/catalog'
 import useCart from '../hooks/useCart'
 import { formatCurrency } from '../utils/money'
+import { getImageUrl } from '../utils/imageUrl'
 
 
 interface Props {
@@ -31,7 +33,8 @@ const ProductCard = ({ product }: Props) => {
     },
   )
 
-  const image = product.image_principal || product.images.find((img) => img.is_main)?.image || product.images[0]?.image
+  const imagePath = product.image_principal || product.images.find((img) => img.is_main)?.image || product.images[0]?.image
+  const image = getImageUrl(imagePath)
 
   const handleAdd = async (event: React.MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation()
@@ -78,12 +81,29 @@ const ProductCard = ({ product }: Props) => {
             },
           }}
         >
-          <img src={image || 'https://images.unsplash.com/photo-1522040806052-af6e13d3889f?auto=format&fit=crop&w=800&q=80'} alt={product.name} />
+          <img
+            src={image}
+            alt={product.name}
+            onError={(e) => {
+              const target = e.target as HTMLImageElement
+              target.src = 'https://images.unsplash.com/photo-1522040806052-af6e13d3889f?auto=format&fit=crop&w=800&q=80'
+            }}
+          />
         </CardMedia>
         <CardContent sx={{ p: 3 }}>
-          <Typography variant="subtitle2" sx={{ color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-            {product.stock > 0 ? 'Disponible' : 'Agotado'}
-          </Typography>
+          <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
+            <Typography 
+              variant="subtitle2" 
+              sx={{ 
+                color: product.stock > 0 ? 'success.main' : 'error.main', 
+                textTransform: 'uppercase', 
+                letterSpacing: '0.08em',
+                fontWeight: 600
+              }}
+            >
+              {product.stock > 0 ? `✓ ${product.stock} disponible${product.stock > 1 ? 's' : ''}` : '✗ Agotado'}
+            </Typography>
+          </Stack>
           <Typography
             variant="h6"
             sx={{ mt: 1, display: '-webkit-box', overflow: 'hidden', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}

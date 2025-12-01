@@ -140,3 +140,6 @@ REST_FRAMEWORK = {
 }
 
 DEFAULT_FROM_EMAIL = 'no-reply@floure.local'
+
+# Gemini API Configuration
+GEMINI_API_KEY = 'AIzaSyBL_PTRvW7WwmLdbDCa8S5hyzo6NQbRLO8'

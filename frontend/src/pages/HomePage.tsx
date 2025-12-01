@@ -1,25 +1,38 @@
 import { useEffect, useRef, useState } from 'react'
 import Grid from '@mui/material/GridLegacy'
 import { Alert, Box, Button, CircularProgress, Stack, Typography } from '@mui/material'
-import { getCategories, getSiteConfig } from '../api/catalogApi'
-import type { Category, SiteConfig } from '../types/catalog'
+import { getCategories, getProducts, getSiteConfig } from '../api/catalogApi'
+import type { Category, Product, SiteConfig } from '../types/catalog'
 import CategoryCard from '../components/CategoryCard'
 import ContactBanner from '../components/ContactBanner'
+import ProductCarousel from '../components/ProductCarousel'
+import { useChatBot } from '../context/ChatBotContext'
 
 const HomePage = () => {
   const [siteConfig, setSiteConfig] = useState<SiteConfig | null>(null)
   const [categories, setCategories] = useState<Category[]>([])
+  const [featuredProducts, setFeaturedProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const categoriesRef = useRef<HTMLDivElement | null>(null)
+  const { openChat } = useChatBot()
 
   useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true)
-        const [config, categoryList] = await Promise.all([getSiteConfig(), getCategories()])
+        const [config, categoryList, productsList] = await Promise.all([
+          getSiteConfig(),
+          getCategories(),
+          getProducts({ params: { ordering: '-popularity' } }),
+        ])
         setSiteConfig(config)
         setCategories(categoryList.filter((category) => category.is_active))
+        // Obtener los productos más populares o destacados (hasta 12)
+        const featured = productsList
+          .filter((p) => p.is_active && p.stock > 0)
+          .slice(0, 12)
+        setFeaturedProducts(featured)
       } catch (err) {
         console.error(err)
         setError('No se pudo cargar la información.')
@@ -98,8 +111,7 @@ const HomePage = () => {
             <Button
               variant="outlined"
               size="large"
-              disabled={!whatsappLink}
-              onClick={() => whatsappLink && window.open(whatsappLink, '_blank')}
+              onClick={openChat}
             >
               Escríbenos
             </Button>
@@ -127,7 +139,14 @@ const HomePage = () => {
         </Box>
       </Box>
 
-      <Stack spacing={3} ref={categoriesRef}>
+      {/* Sección de Productos Destacados */}
+      {featuredProducts.length > 0 && (
+        <Box sx={{ mt: 8 }}>
+          <ProductCarousel products={featuredProducts} title="Productos Destacados" />
+        </Box>
+      )}
+
+      <Stack spacing={3} ref={categoriesRef} sx={{ mt: 8 }}>
         <Stack direction="row" justifyContent="space-between" alignItems="center">
           <Box>
             <Typography variant="h4" sx={{ fontFamily: "var(--font-title)" }}>

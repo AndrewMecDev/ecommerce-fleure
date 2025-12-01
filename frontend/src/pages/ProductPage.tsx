@@ -20,6 +20,7 @@ import { getProductBySlug } from '../api/catalogApi'
 import type { Product } from '../types/catalog'
 import useCart from '../hooks/useCart'
 import { formatCurrency } from '../utils/money'
+import { getImageUrl } from '../utils/imageUrl'
 
 
 const ProductPage = () => {
@@ -46,6 +47,12 @@ const ProductPage = () => {
       try {
         const productData = await getProductBySlug(slug)
         setProduct(productData)
+        // Ajustar cantidad si excede el stock disponible
+        if (productData.stock > 0) {
+          setQuantity((prev) => Math.min(prev, productData.stock))
+        } else {
+          setQuantity(0)
+        }
       } catch (err) {
         console.error(err)
         setError('No encontramos este producto.')
@@ -62,8 +69,9 @@ const ProductPage = () => {
     const mainImage = product.images.find((img) => img.is_main)?.image || undefined
     const sources = [mainImage, product.image_principal ?? undefined, ...product.images.map((img) => img.image)]
     const unique = Array.from(new Set(sources.filter((src): src is string => Boolean(src))))
-    return unique.length
-      ? unique
+    const imageUrls = unique.map((src) => getImageUrl(src))
+    return imageUrls.length
+      ? imageUrls
       : ['https://images.unsplash.com/photo-1493663284031-b7e3aefcae8e?auto=format&fit=crop&w=1000&q=80']
   }, [product])
 
@@ -76,7 +84,13 @@ const ProductPage = () => {
   }, [galleryImages])
 
   const handleQuantityChange = (delta: number) => {
-    setQuantity((prev) => Math.max(1, prev + delta))
+    if (!product) return
+    setQuantity((prev) => {
+      const newQuantity = prev + delta
+      // Limitar al stock disponible
+      const maxQuantity = product.stock > 0 ? product.stock : 0
+      return Math.max(1, Math.min(newQuantity, maxQuantity))
+    })
   }
 
   const handleAddToCart = async () => {
@@ -125,6 +139,10 @@ const ProductPage = () => {
               src={selectedImage ?? galleryImages[0] ?? ''}
               alt={product.name}
               sx={{ width: '100%', aspectRatio: '3 / 4', objectFit: 'cover' }}
+              onError={(e) => {
+                const target = e.target as HTMLImageElement
+                target.src = 'https://images.unsplash.com/photo-1493663284031-b7e3aefcae8e?auto=format&fit=crop&w=1000&q=80'
+              }}
             />
           </Box>
           {galleryImages.length > 1 && (
@@ -142,6 +160,10 @@ const ProductPage = () => {
                       cursor: 'pointer',
                       aspectRatio: '1 / 1',
                       objectFit: 'cover',
+                    }}
+                    onError={(e) => {
+                      const target = e.target as HTMLImageElement
+                      target.src = 'https://images.unsplash.com/photo-1493663284031-b7e3aefcae8e?auto=format&fit=crop&w=1000&q=80'
                     }}
                   />
                 </ImageListItem>
@@ -163,10 +185,16 @@ const ProductPage = () => {
             <Typography variant="body1" color="text.secondary">
               {product.short_description}
             </Typography>
-            <Stack direction="row" spacing={2} alignItems="center">
-              <Typography variant="body2" color={product.stock > 0 ? 'success.main' : 'error.main'}>
-                {product.stock > 0 ? 'Disponible' : 'Agotado'}
-              </Typography>
+            <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap">
+              <Stack direction="row" spacing={1} alignItems="center">
+                <Typography 
+                  variant="body2" 
+                  color={product.stock > 0 ? 'success.main' : 'error.main'}
+                  sx={{ fontWeight: 600 }}
+                >
+                  {product.stock > 0 ? `✓ En stock: ${product.stock} unidad${product.stock > 1 ? 'es' : ''}` : '✗ Agotado'}
+                </Typography>
+              </Stack>
               <Divider orientation="vertical" flexItem />
               <Typography variant="body2" color="text.secondary">
                 SKU: {product.sku || 'No disponible'}
@@ -174,20 +202,41 @@ const ProductPage = () => {
             </Stack>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ xs: 'stretch', sm: 'center' }}>
               <Stack direction="row" spacing={1} alignItems="center">
-                <IconButton onClick={() => handleQuantityChange(-1)}>
+                <IconButton 
+                  onClick={() => handleQuantityChange(-1)} 
+                  disabled={quantity <= 1 || product.stock <= 0}
+                >
                   <RemoveRoundedIcon />
                 </IconButton>
                 <Typography variant="h6" sx={{ minWidth: 32, textAlign: 'center' }}>
                   {quantity}
                 </Typography>
-                <IconButton onClick={() => handleQuantityChange(1)}>
+                <IconButton 
+                  onClick={() => handleQuantityChange(1)} 
+                  disabled={quantity >= product.stock || product.stock <= 0}
+                >
                   <AddRoundedIcon />
                 </IconButton>
               </Stack>
-              <Button variant="contained" size="large" onClick={handleAddToCart} disabled={product.stock <= 0}>
-                Agregar al carrito
+              <Button 
+                variant="contained" 
+                size="large" 
+                onClick={handleAddToCart} 
+                disabled={product.stock <= 0 || quantity > product.stock}
+                fullWidth={window.innerWidth < 600}
+              >
+                {product.stock <= 0 
+                  ? 'Producto agotado' 
+                  : quantity > product.stock 
+                    ? 'Stock insuficiente' 
+                    : 'Agregar al carrito'}
               </Button>
             </Stack>
+            {product.stock > 0 && product.stock < 5 && (
+              <Alert severity="warning" sx={{ mt: 1 }}>
+                ¡Últimas {product.stock} unidad{product.stock > 1 ? 'es' : ''} disponible{product.stock > 1 ? 's' : ''}!
+              </Alert>
+            )}
             <Divider sx={{ my: 2 }} />
             <Stack spacing={2}>
               <Box>

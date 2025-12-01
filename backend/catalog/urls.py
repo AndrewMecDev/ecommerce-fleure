@@ -2,6 +2,7 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from .auth_views import LoginView, RegisterView
+from .chat_views import ChatBotView, ChatBotInterpretView
 from .views import (
     CartViewSet,
     CategoryViewSet,
@@ -25,4 +26,6 @@ urlpatterns = [
     path('site-config/', SiteConfigView.as_view(), name='site-config'),
     path('auth/register/', RegisterView.as_view(), name='auth-register'),
     path('auth/login/', LoginView.as_view(), name='auth-login'),
+    path('chat/', ChatBotView.as_view(), name='chat'),
+    path('chat/interpret/', ChatBotInterpretView.as_view(), name='chat-interpret'),
 ]

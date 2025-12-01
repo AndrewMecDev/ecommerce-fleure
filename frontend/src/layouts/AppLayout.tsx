@@ -18,6 +18,7 @@ import { getSiteConfig } from '../api/catalogApi'
 import type { SiteConfig } from '../types/catalog'
 import useCart from '../hooks/useCart'
 import { useAuthContext } from '../context/AuthContext'
+import ChatBot from '../components/ChatBot'
 
 const AppLayout = () => {
   const [siteConfig, setSiteConfig] = useState<SiteConfig | null>(null)
@@ -120,6 +121,7 @@ const AppLayout = () => {
           )}
         </Container>
       </Box>
+      <ChatBot />
     </Box>
   )
 }
